@@ -150,3 +150,34 @@ export function csvEscape(v) {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",;\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
+
+// ---------- Plantillas de folio de 12 derivaciones ----------
+export const LEADS = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'];
+export const LAYOUTS = {
+  '3x4': { label: '3 × 4', rows: [['I', 'aVR', 'V1', 'V4'], ['II', 'aVL', 'V2', 'V5'], ['III', 'aVF', 'V3', 'V6']] },
+  '3x4r': { label: '3 × 4 + tira de ritmo (II)', rows: [['I', 'aVR', 'V1', 'V4'], ['II', 'aVL', 'V2', 'V5'], ['III', 'aVF', 'V3', 'V6'], ['II']] },
+  '6x2': { label: '6 × 2', rows: [['I', 'V1'], ['II', 'V2'], ['III', 'V3'], ['aVR', 'V4'], ['aVL', 'V5'], ['aVF', 'V6']] },
+  '6x2r': { label: '6 × 2 + tira de ritmo (II)', rows: [['I', 'V1'], ['II', 'V2'], ['III', 'V3'], ['aVR', 'V4'], ['aVL', 'V5'], ['aVF', 'V6'], ['II']] },
+};
+const rectOf = L => ({ x0: Math.min(L.a.x, L.b.x), x1: Math.max(L.a.x, L.b.x), y0: Math.min(L.a.y, L.b.y), y1: Math.max(L.a.y, L.b.y) });
+/** Celdas de la plantilla {lead,row,col,x0,y0,x1,y1,rhythm}. L = {kind, a, b} (esquinas del bloque). Filas de igual altura. */
+export function layoutCells(L) {
+  const def = LAYOUTS[L?.kind]; if (!def) return [];
+  const r = rectOf(L), h = (r.y1 - r.y0) / def.rows.length, out = [];
+  def.rows.forEach((row, i) => { const w = (r.x1 - r.x0) / row.length;
+    row.forEach((lead, j) => out.push({ lead, row: i, col: j, x0: r.x0 + j * w, x1: r.x0 + (j + 1) * w, y0: r.y0 + i * h, y1: r.y0 + (i + 1) * h, rhythm: row.length === 1 })); });
+  return out;
+}
+/** Derivación en el punto p según la plantilla, o null si queda fuera. */
+export function leadAt(L, p) {
+  const c = layoutCells(L).find(c => p.x >= c.x0 && p.x < c.x1 && p.y >= c.y0 && p.y < c.y1);
+  return c ? c.lead : null;
+}
+/** Detecta la derivación en un nombre de archivo (p. ej. "ecg_aVL.jpg", "V5 foto.png", "DII.jpeg"). */
+export function leadFromName(name) {
+  const base = String(name).replace(/\.[^.]+$/, '');
+  const m = base.match(/(?:^|[^a-z0-9])(a?v[rlf]|v[1-6]|d?iii|d?ii|d?i)(?![a-z0-9])/i);
+  if (!m) return null;
+  const t = m[1].toLowerCase().replace(/^d(?=i)/, '');
+  return { i: 'I', ii: 'II', iii: 'III', avr: 'aVR', avl: 'aVL', avf: 'aVF' }[t] || t.toUpperCase();
+}

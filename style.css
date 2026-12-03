@@ -67,3 +67,24 @@ svg text{font-family:inherit}
 }
 @media (pointer:coarse){button{min-height:44px}.toolbar button{padding:8px 10px}}
 @media print{.toolbar,.tabs,.hint{display:none}}
+/* v1.1: flujos, protocolo, resumen */
+.chooser{max-width:620px}.chooser .lead{font-size:17px;color:var(--ink);font-weight:600;margin:0 0 10px}
+.wfcards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wfcard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;min-height:96px;background:#fff}
+.wfcard b{font-size:16px;color:var(--accent)}.wfcard span{font-size:13px;color:var(--muted)}
+.row.center{justify-content:center}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{flex:1;min-width:150px}
+table.imgs td{white-space:nowrap}table.imgs td:nth-child(3){white-space:normal;word-break:break-all}
+.okc{color:var(--ok);font-weight:600}.pend{color:#9a6700}
+.progress{height:8px;background:#e6eef1;border-radius:6px;overflow:hidden;margin:4px 0}
+#protoBar{height:100%;width:0;background:var(--ok);transition:width .3s}
+.pgroup h3{margin:12px 0 4px}
+.pitem{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;width:100%;text-align:left;margin:3px 0;padding:7px 9px;min-height:40px}
+.pitem .pmark{color:var(--muted)}.pitem .pval{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pitem.done{background:#eefaf2;border-color:#9fd4b4}.pitem.done .pmark{color:var(--ok);font-weight:700}
+.pitem.active{outline:3px solid #f0b429;outline-offset:-1px;background:#fffaf0}
+sub{font-size:10px;color:var(--muted);margin-left:2px}
+@media (max-width:600px){.wfcards{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.layout>*{min-width:0}
+@media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}}

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
@@ -21,9 +21,10 @@
     <div class="toolbar" role="toolbar">
       <div class="group" id="modes">
         <button data-mode="pan" title="Mover la imagen">✋ Mover</button>
-        <button data-mode="zoomrect" title="Arrastre un rectángulo para ampliar esa región">⬚ Ampliar región</button>
-        <button data-mode="calH" title="Marque dos puntos horizontales de la cuadrícula">↔ Calibrar H</button>
-        <button data-mode="calV" title="Marque dos puntos verticales de la cuadrícula">↕ Calibrar V</button>
+        <button data-mode="zoomrect" title="Arrastre un rectángulo para ampliar esa región">⬚ Ampliar</button>
+        <button data-mode="calH" title="Marque dos puntos horizontales de la cuadrícula">↔ Cal. H</button>
+        <button data-mode="calV" title="Marque dos puntos verticales de la cuadrícula">↕ Cal. V</button>
+        <button data-mode="layout" title="Arrastre un rectángulo sobre el bloque de derivaciones">▦ Plantilla</button>
         <button data-mode="measure" title="Marque dos puntos para medir">📏 Medir</button>
         <button data-mode="rhythm" title="Marque complejos QRS sucesivos">♥ Ritmo</button>
       </div>
@@ -35,17 +36,29 @@
     <div id="stage" class="stage">
       <canvas id="view"></canvas>
       <div id="empty" class="empty">
-        <p>Abra una fotografía (PNG/JPEG) o un PDF del ECG.<br>El archivo no sale de este dispositivo.</p>
-        <button id="loadSample" class="primary">Cargar ECG sintético de ejemplo</button>
+        <div id="wfChooser" class="chooser">
+          <p class="lead">¿Cómo llega el ECG?</p>
+          <div class="wfcards">
+            <button class="wfcard" data-wf="sheet" id="wfSheet2"><b>Folio único</b><span>Una fotografía o PDF con las 12 derivaciones en la misma hoja</span></button>
+            <button class="wfcard" data-wf="leads" id="wfLeads2"><b>Una imagen por derivación</b><span>Una fotografía (o PDF) distinta para cada derivación</span></button>
+          </div>
+        </div>
+        <div id="emptyFile" hidden>
+          <p id="emptyText"></p>
+          <div class="row center"><button id="emptyOpen" class="primary">Abrir archivo(s)</button><button id="loadSample">Cargar ejemplo sintético</button></div>
+          <p class="muted">Los archivos no salen de este dispositivo.</p>
+        </div>
       </div>
     </div>
-    <div class="hint" id="hint" role="status">Abra un archivo para empezar.</div>
+    <div class="hint" id="hint" role="status">Elija el tipo de ECG para empezar.</div>
   </section>
 
   <aside class="panel">
     <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="file" aria-selected="true">Archivo</button>
-      <button role="tab" data-tab="cal">Calibración</button>
+      <button role="tab" data-tab="file" aria-selected="true">1 Archivo</button>
+      <button role="tab" data-tab="cal">2 Calibración</button>
+      <button role="tab" data-tab="proto">3 Protocolo</button>
+      <button role="tab" data-tab="sum">4 Resumen</button>
       <button role="tab" data-tab="meas">Mediciones</button>
       <button role="tab" data-tab="qt">QT</button>
       <button role="tab" data-tab="lvh">Voltaje</button>
@@ -54,30 +67,38 @@
     </nav>
 
     <div class="tab" id="tab-file">
-      <h2>Archivo</h2>
-      <label class="file">Fotografía o PDF<input id="file" type="file" accept="image/png,image/jpeg,application/pdf,.pdf,.png,.jpg,.jpeg"></label>
-      <div id="pdfRow" class="row" hidden>
-        <label>Página <input id="page" type="number" min="1" value="1" inputmode="numeric"></label>
-        <span id="pageCount" class="muted"></span>
-        <button id="renderPage">Mostrar página</button>
+      <h2>Tipo de ECG</h2>
+      <div class="seg">
+        <button id="wfSheet" data-wf="sheet">Folio único (12 derivaciones)</button>
+        <button id="wfLeads" data-wf="leads">Una imagen por derivación</button>
       </div>
-      <p id="fileInfo" class="muted"></p>
-      <h3>Orientación</h3>
-      <div class="row">
-        <button id="rotL" title="Girar 90° a la izquierda">⟲ 90°</button>
-        <button id="rotR" title="Girar 90° a la derecha">⟳ 90°</button>
-        <label class="grow">Ajuste fino <output id="fineOut">0,0°</output>
-          <input id="fine" type="range" min="-10" max="10" step="0.1" value="0"></label>
+      <p id="wfHelp" class="small"></p>
+      <div id="fileBox" hidden>
+        <label class="file"><span id="fileLabelText">Fotografía o PDF</span><input id="file" type="file" accept="image/png,image/jpeg,application/pdf,.pdf,.png,.jpg,.jpeg"></label>
+        <div id="imgList"></div>
+        <div id="pdfRow" class="row" hidden>
+          <label>Página del PDF <input id="page" type="number" min="1" value="1" inputmode="numeric"></label>
+          <span id="pageCount" class="muted"></span>
+          <button id="renderPage">Mostrar página</button>
+        </div>
+        <h3>Orientación de la imagen actual</h3>
+        <div class="row">
+          <button id="rotL" title="Girar 90° a la izquierda">⟲ 90°</button>
+          <button id="rotR" title="Girar 90° a la derecha">⟳ 90°</button>
+          <label class="grow">Ajuste fino <output id="fineOut">0,0°</output>
+            <input id="fine" type="range" min="-10" max="10" step="0.1" value="0"></label>
+        </div>
+        <p class="muted">Enderece hasta que la cuadrícula quede horizontal antes de calibrar. La rotación conserva los cursores ya colocados.</p>
       </div>
-      <p class="muted">La rotación conserva los cursores ya colocados. Enderece la imagen hasta que las líneas de la cuadrícula queden horizontales antes de calibrar.</p>
     </div>
 
     <div class="tab" id="tab-cal" hidden>
       <h2>Calibración</h2>
+      <p id="calImg" class="small"></p>
       <ol class="steps">
-        <li>Pulse <b>↔ Calibrar H</b> y marque dos puntos sobre la cuadrícula separados por una distancia horizontal conocida.</li>
-        <li>Pulse <b>↕ Calibrar V</b> y haga lo mismo en vertical.</li>
-        <li>Compruebe la velocidad y la ganancia impresas en el ECG.</li>
+        <li><b>↔ Cal. H</b>: dos puntos de la cuadrícula separados por la distancia horizontal indicada (p. ej. 25 mm = 5 cuadros grandes).</li>
+        <li><b>↕ Cal. V</b>: lo mismo en vertical.</li>
+        <li>Compruebe la velocidad y la ganancia impresas.</li>
       </ol>
       <div class="grid2">
         <label>Distancia H (mm)<input id="hMm" type="number" min="1" step="any" value="10" inputmode="decimal"></label>
@@ -85,23 +106,47 @@
         <label>Velocidad (mm/s)<select id="speed"><option value="25">25</option><option value="50">50</option><option value="12.5">12,5</option></select></label>
         <label>Ganancia (mm/mV)<select id="gain"><option value="10">10</option><option value="5">5</option><option value="20">20</option></select></label>
       </div>
+      <button id="applyParamsAll" hidden>Aplicar velocidad y ganancia a todas las imágenes</button>
       <div id="calStatus" class="box">Sin calibración.</div>
       <div id="calWarn"></div>
-      <p class="muted">La calibración se guarda en coordenadas de la imagen: no cambia al ampliar ni al desplazar. Los cambios de velocidad o ganancia recalculan todas las mediciones.</p>
+      <div id="layoutBox" hidden>
+        <h3>Plantilla de derivaciones del folio</h3>
+        <label>Disposición<select id="layoutKind"></select></label>
+        <p class="small">Pulse <b>▦ Plantilla</b> y arrastre un rectángulo desde la esquina superior izquierda de la primera derivación hasta la esquina inferior derecha de la última fila (incluida la tira de ritmo si la hay). Las esquinas verdes se pueden ajustar.</p>
+        <div class="row"><span id="layoutStatus" class="muted grow"></span><button id="layoutClear" class="danger">Quitar plantilla</button></div>
+      </div>
+      <p class="muted">La calibración se guarda en coordenadas de la imagen: no cambia al ampliar. En el flujo por derivación, cada imagen tiene su propia calibración.</p>
+    </div>
+
+    <div class="tab" id="tab-proto" hidden>
+      <h2>Protocolo de medición</h2>
+      <div class="progress"><div id="protoBar"></div></div>
+      <div class="row"><span id="protoProgress" class="muted grow"></span><button id="protoStart" class="primary">Siguiente pendiente</button><button id="protoStop">Pausar</button></div>
+      <p class="small muted">Pulse un elemento: la app muestra la derivación (celda de la plantilla o imagen correspondiente) y prepara el parámetro. Al completarlo pasa al siguiente. Puede medir varios latidos del mismo parámetro: se promedian.</p>
+      <div id="protoList"></div>
+    </div>
+
+    <div class="tab" id="tab-sum" hidden>
+      <h2>Resumen del estudio</h2>
+      <h3>Valores globales</h3>
+      <div id="sumGlobal"></div>
+      <h3>Por derivación</h3>
+      <div id="sumLeads"></div>
+      <p id="sumPending" class="small"></p>
     </div>
 
     <div class="tab" id="tab-meas" hidden>
-      <h2>Mediciones</h2>
+      <h2>Mediciones libres</h2>
       <div class="grid3">
         <label>Parámetro<select id="mType"></select></label>
         <label>Derivación<select id="mLead"></select></label>
         <label>Latido<input id="mBeat" type="number" min="1" value="1" inputmode="numeric"></label>
       </div>
-      <p class="muted">Pulse <b>📏 Medir</b> y marque dos puntos. Intervalos: solo cuenta la distancia horizontal. Amplitudes: solo la vertical (de la línea isoeléctrica al pico). Arrastre los puntos para corregir.</p>
+      <p class="muted">Con plantilla (folio) o en el flujo por derivación, la derivación se asigna automáticamente. Intervalos: solo cuenta la distancia horizontal; amplitudes: solo la vertical.</p>
       <div id="selBox" class="box sel" hidden>
         <div><b>Seleccionado:</b> <span id="selText"></span></div>
         <div class="row nudge">
-          <span class="muted">Ajuste fino del punto:</span>
+          <span class="muted">Ajuste fino:</span>
           <button data-nudge="-1,0">←</button><button data-nudge="1,0">→</button><button data-nudge="0,-1">↑</button><button data-nudge="0,1">↓</button>
           <button id="selOther">Cambiar extremo</button>
           <button id="selDelete" class="danger">Eliminar</button>
@@ -113,14 +158,14 @@
 
     <div class="tab" id="tab-qt" hidden>
       <h2>QT y JT</h2>
-      <p class="muted">Valores automáticos = media de las mediciones guardadas. Escriba un valor para sustituirlo.</p>
       <div class="grid2">
-        <label>Derivación de origen<select id="qtLead"><option value="">Todas</option></select></label>
-        <label>RR de origen<select id="rrSource"><option value="auto">Automático</option><option value="meas">Mediciones RR</option><option value="rhythm">Tira de ritmo</option></select></label>
+        <label>Origen de QT y QRS<select id="qtLead"><option value="__max">Derivación con valor máximo</option><option value="">Media de todas</option></select></label>
+        <label>Origen del RR<select id="rrSource"><option value="auto">Automático</option><option value="meas">Mediciones RR</option><option value="rhythm">Tira de ritmo</option></select></label>
         <label>QT (ms)<input id="qtQT" type="number" step="any" inputmode="decimal"></label>
         <label>QRS (ms)<input id="qtQRS" type="number" step="any" inputmode="decimal"></label>
         <label>RR (ms)<input id="qtRR" type="number" step="any" inputmode="decimal"></label>
       </div>
+      <p class="muted">Deje vacío para usar el valor automático; escriba un valor para sustituirlo.</p>
       <div id="qtOut"></div>
       <details><summary>Fórmulas y referencias</summary>
         <ul class="small">
@@ -129,7 +174,7 @@
           <li>Framingham (Sagie 1992): QTc = QT + 154 × (1 − RR) ms.</li>
           <li>Hodges: QTc = QT + 1,75 × (FC − 60) ms.</li>
           <li>JT = QT − QRS. JTc (Bazett) = JT / √RR; JTc (Fridericia) = JT / ∛RR.</li>
-          <li>Valores de referencia descriptivos (AHA/ACCF/HRS 2009): QTc prolongado ≥ 450 ms (varón) / ≥ 460 ms (mujer); corto ≤ 390 ms. Bazett sobrecorrige con FC altas.</li>
+          <li>Referencia descriptiva (AHA/ACCF/HRS 2009): QTc prolongado ≥ 450 ms (varón) / ≥ 460 ms (mujer); corto ≤ 390 ms. Bazett sobrecorrige con FC altas.</li>
         </ul>
       </details>
     </div>
@@ -140,7 +185,6 @@
         <label>Umbrales de referencia<select id="sex"><option value="M">Varón</option><option value="F">Mujer</option></select></label>
         <label>Ajuste mujer (producto Cornell)<select id="femaleAdd"><option value="6">+6 mm (Molloy 1992 / LIFE)</option><option value="8">+8 mm (Okin 1995)</option></select></label>
       </div>
-      <p class="muted">Mida amplitudes R y S en las derivaciones necesarias (las amplitudes se expresan normalizadas a 10 mm/mV). El QRS del producto de Cornell se toma del módulo QT.</p>
       <div id="ampOut"></div>
       <div id="lvhOut"></div>
       <p class="small warnline">Los índices de voltaje no equivalen a hipertrofia anatómica: se presentan solo valores y umbrales publicados.</p>
@@ -152,7 +196,8 @@
         <label>Derivación<select id="rLead"></select></label>
         <div class="row end"><button id="rrUndo">Deshacer último</button><button id="rrClear" class="danger">Borrar serie</button></div>
       </div>
-      <p class="muted">Pulse <b>♥ Ritmo</b> y marque el pico (o el inicio) de complejos QRS consecutivos. Los puntos se pueden arrastrar.</p>
+      <p id="rrWhere" class="small muted"></p>
+      <p class="muted">Pulse <b>♥ Ritmo</b> y marque el pico R de complejos QRS consecutivos. Los puntos se pueden arrastrar.</p>
       <div id="rrPlot"></div>
       <div id="rrOut"></div>
       <p class="small warnline">Estadística descriptiva de los RR marcados. No es un diagnóstico de arritmia ni un análisis validado de variabilidad de la frecuencia cardiaca.</p>
@@ -163,13 +208,14 @@
       <div class="btncol">
         <button id="copyReport" class="primary">Copiar informe de texto</button>
         <button id="dlTxt">Descargar informe (.txt)</button>
+        <button id="dlCsvSum">Descargar resumen por derivación (.csv)</button>
+        <button id="dlCsv">Descargar todas las mediciones (.csv)</button>
         <button id="dlJson">Descargar sesión completa (.json)</button>
-        <button id="dlCsv">Descargar tabla de mediciones (.csv)</button>
-        <button id="dlPng">Descargar imagen con mediciones (.png)</button>
+        <button id="dlPng">Descargar imagen actual con mediciones (.png)</button>
       </div>
       <h3>Reanudar una sesión</h3>
-      <label class="file">Sesión .json (requiere abrir antes el mismo ECG)<input id="loadJson" type="file" accept="application/json,.json"></label>
-      <p class="muted">El JSON contiene coordenadas en píxeles de la imagen, parámetros de calibración, huella SHA-256 del archivo y resultados. No contiene la imagen.</p>
+      <label class="file">Sesión .json (abra antes las mismas imágenes en el mismo flujo)<input id="loadJson" type="file" accept="application/json,.json"></label>
+      <p class="muted">El JSON contiene coordenadas, calibraciones, plantilla, derivación de cada imagen, huellas SHA-256 y resultados. No contiene las imágenes.</p>
       <pre id="reportPreview" class="report"></pre>
     </div>
   </aside>
